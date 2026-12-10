@@ -1,0 +1,50 @@
+name: Scanner verticali
+
+# Solo avvisi di studio su Telegram: nessun ordine.
+# Avvii programmati ogni mezz'ora nelle ore di mercato: ne gira uno solo alla volta (gli altri aspettano in coda),
+# cosi' quando una sessione finisce la successiva riparte subito. A mercati chiusi la sessione esce da sola.
+on:
+  schedule:
+    - cron: "20,50 6-23 * * 1-5"    # 07:20-00:50 ora italiana (inverno)
+    - cron: "20,50 0 * * 2-6"       # 01:20-01:50: fine after-hours USA
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "prova = un ciclo con diagnosi · sessione = cicli continui · sonda = misura le fonti"
+        type: choice
+        options: [prova, sessione, sonda]
+        default: prova
+      minuti:
+        description: "Durata della sessione in minuti (max 330)"
+        default: "330"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verticali
+  cancel-in-progress: false
+
+jobs:
+  scanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prove della logica (senza rete)
+        run: python -I test_verticali.py > /dev/null
+      - name: Scanner
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEC_CONTATTO: ${{ secrets.SEC_CONTATTO }}
+          MODO: ${{ inputs.modo || 'sessione' }}
+          MINUTI: ${{ inputs.minuti || '330' }}
+        run: |
+          case "$MINUTI" in ''|*[!0-9]*) MINUTI=330;; esac
+          [ "$MINUTI" -gt 330 ] && MINUTI=330
+          case "$MODO" in prova|sonda) ;; *) MODO=sessione;; esac
+          python -I verticali.py "$MODO" "$MINUTI"

@@ -1,0 +1,22 @@
+{
+  "_nota": "Parametri dello scanner delle salite verticali (verticali.py). Solo avvisi di studio: nessun ordine.",
+  "soglia_salita_pct": 4.0,
+  "soglia_salita_notizia_pct": 3.0,
+  "soglia_gap_pct": 8.0,
+  "finestra_min": 20,
+  "base_piatta_max_pct": 3.0,
+  "base_minuti": 45,
+  "tenuta_min": 0.6,
+  "dato_vecchio_min": 12,
+  "prezzo_min": 3.0,
+  "liquidita_min_usd": 5000000,
+  "volume_multiplo_min": 3.0,
+  "prosegue_pct": 8.0,
+  "ciclo_secondi": 90,
+  "simboli_per_richiesta": 20,
+  "richieste_parallele": 8,
+  "grafici_paralleli": 10,
+  "notizie_ore": 3,
+  "max_avvisi_per_ciclo": 6,
+  "usa_elenco_usa_completo": true
+}
