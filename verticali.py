@@ -414,6 +414,22 @@ def mercati_aperti(adesso=None):
     return r.weekday() < 5 and r.hour >= 8 and (n.hour < 20 or n.date() < r.date())
 
 
+def stato_finestre(c, adesso=None):
+    """Finestre di lavoro (ora italiana, lun-ven). Ritorna (attiva, minuti alla prossima apertura di oggi o None)."""
+    r = (adesso or dt.datetime.now(dt.timezone.utc)).astimezone(ROMA)
+    if r.weekday() >= 5:
+        return False, None
+    m = r.hour * 60 + r.minute
+    prossima = None
+    for inizio, fine in c.get("finestre") or [["08:00", "23:59"]]:
+        a, b = (int(x[:2]) * 60 + int(x[3:]) for x in (inizio, fine))
+        if a <= m < b:
+            return True, 0
+        if m < a and (prossima is None or a - m < prossima):
+            prossima = a - m
+    return False, prossima
+
+
 def ciclo(simboli, c, avvisati, diag, aperti=None):
     aperti = aperti if aperti is not None else []
     ora = time.time()
@@ -523,25 +539,27 @@ def main():
     while True:
         t0 = time.time()
         diag["errori"] = diag["errori"][-8:]
-        if modo == "prova" or mercati_aperti():
-            ciclo(simboli, c, avvisati, diag, aperti)
-            n += 1
-            print(f"ciclo {n}: {json.dumps({k: v for k, v in diag.items() if k != 'errori'}, ensure_ascii=False)}", flush=True)
-            if modo == "prova":       # controllo della fonte delle notizie di stampa su un titolo molto seguito
-                st = titolo_notizia("MU", 48)
-                diag["stampa"] = f"ok ({st['fonte']})" if st else "nessun titolo letto"
-                print("stampa:", st, flush=True)
-            guasto = diag.get("blocchi_falliti", 0) > diag.get("blocchi", 1) * 0.1
-            if modo == "prova" or (guasto and not diag.get("guasto_segnalato")):
-                diag["guasto_segnalato"] = guasto      # in sessione scrive solo se la lettura dei prezzi non funziona
-                invia(diagnosi(diag, time.time() - t0))
+        attiva, attesa = stato_finestre(c)
+        if modo != "prova" and not attiva:
+            if attesa is None or attesa > 100 or time.time() + attesa * 60 > fine:
+                print("fuori dalle finestre di lavoro: fine sessione", flush=True)
+                break
+            print(f"attendo l'apertura della finestra tra {attesa} min", flush=True)   # avvio anticipato contro i ritardi di GitHub
+            time.sleep(min(attesa * 60, 300))
+            continue
+        ciclo(simboli, c, avvisati, diag, aperti)
+        n += 1
+        print(f"ciclo {n}: {json.dumps({k: v for k, v in diag.items() if k != 'errori'}, ensure_ascii=False)}", flush=True)
+        if modo == "prova":       # controllo della fonte delle notizie di stampa su un titolo molto seguito
+            st = titolo_notizia("MU", 48)
+            diag["stampa"] = f"ok ({st['fonte']})" if st else "nessun titolo letto"
+        guasto = diag.get("blocchi_falliti", 0) > diag.get("blocchi", 1) * 0.1
+        if modo == "prova" or (guasto and not diag.get("guasto_segnalato")):
+            diag["guasto_segnalato"] = guasto      # in sessione scrive solo se la lettura dei prezzi non funziona
+            invia(diagnosi(diag, time.time() - t0))
         if modo == "prova" or time.time() + c["ciclo_secondi"] > fine:
             break
-        if not mercati_aperti():                 # mercati chiusi: la sessione finisce da sola
-            print("mercati chiusi: fine sessione", flush=True)
-            break
         time.sleep(max(5, c["ciclo_secondi"] - (time.time() - t0)))
-
 
 if __name__ == "__main__":
     main()

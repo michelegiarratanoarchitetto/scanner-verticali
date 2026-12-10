@@ -18,5 +18,20 @@
   "grafici_paralleli": 10,
   "notizie_ore": 3,
   "max_avvisi_per_ciclo": 6,
-  "usa_elenco_usa_completo": true
+  "usa_elenco_usa_completo": true,
+  "_finestre": "Ore italiane di lavoro (lun-ven): apertura Europa, notizie pre-market + apertura USA, trimestrali dopo la chiusura USA",
+  "finestre": [
+    [
+      "09:00",
+      "10:30"
+    ],
+    [
+      "12:45",
+      "17:45"
+    ],
+    [
+      "22:00",
+      "23:30"
+    ]
+  ]
 }

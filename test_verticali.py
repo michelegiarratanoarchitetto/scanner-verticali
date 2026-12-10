@@ -100,6 +100,10 @@ def test_orari():
     assert not f(2026, 12, 10, 7, 30) and not f(2026, 12, 12, 12, 0) and not f(2026, 12, 11, 2, 30)
     g = lambda *a: V.fuori_seduta_usa(dt.datetime(*a, tzinfo=R))
     assert g(2026, 12, 10, 14, 0) and g(2026, 12, 10, 23, 0) and not g(2026, 12, 10, 16, 0) and not g(2026, 12, 10, 9, 30)
+    w = lambda *a: V.stato_finestre(C, dt.datetime(*a, tzinfo=R))
+    assert w(2026, 12, 10, 9, 0) == (True, 0) and w(2026, 12, 10, 17, 44) == (True, 0) and w(2026, 12, 10, 22, 30) == (True, 0)
+    assert w(2026, 12, 10, 11, 45) == (False, 60) and w(2026, 12, 10, 18, 0) == (False, 240)
+    assert w(2026, 12, 10, 23, 40) == (False, None) and w(2026, 12, 12, 13, 0) == (False, None)
     print("orari: ok")
 
 

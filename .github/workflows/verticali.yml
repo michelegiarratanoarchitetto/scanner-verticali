@@ -1,12 +1,19 @@
 name: Scanner verticali
 
 # Solo avvisi di studio su Telegram: nessun ordine.
-# Avvii programmati ogni mezz'ora nelle ore di mercato: ne gira uno solo alla volta (gli altri aspettano in coda),
-# cosi' quando una sessione finisce la successiva riparte subito. A mercati chiusi la sessione esce da sola.
+# Lavora solo in tre finestre (ora italiana, vedi verticali_config.json): 09:00-10:30, 12:45-17:45, 22:00-23:30.
+# GitHub ritarda gli avvii programmati anche di un'ora: ogni finestra ha avvii anticipati e la sessione aspetta
+# da sola l'apertura. Ne gira una sola alla volta; fuori finestra esce subito. Orari in UTC (ora solare: Italia = UTC+1).
 on:
   schedule:
-    - cron: "20,50 6-23 * * 1-5"    # 07:20-00:50 ora italiana (inverno)
-    - cron: "20,50 0 * * 2-6"       # 01:20-01:50: fine after-hours USA
+    - cron: "40 6 * * 1-5"
+    - cron: "10,40 7 * * 1-5"
+    - cron: "25,55 10 * * 1-5"
+    - cron: "25 11 * * 1-5"
+    - cron: "55 12 * * 1-5"
+    - cron: "25 14 * * 1-5"
+    - cron: "40 19 * * 1-5"
+    - cron: "10,40 20 * * 1-5"
   workflow_dispatch:
     inputs:
       modo:
