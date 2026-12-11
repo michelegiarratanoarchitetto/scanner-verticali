@@ -232,7 +232,7 @@ def grafico(simbolo, intervallo="5m", periodo="1d"):
 
 # ---------------------------------------------------------------- regola
 
-def trova_verticale(ts, px, prec, ora, c, soglia=None):
+def trova_verticale(ts, px, prec, ora, c, soglia=None, gap=True):
     """Cerca una salita ripida APPENA partita. ts in secondi, px con eventuali None, prec = chiusura precedente.
     Ritorna None oppure un dizionario con tipo ('verticale' o 'gap'), salita %, base, ora di partenza."""
     soglia = soglia if soglia is not None else c["soglia_salita_pct"]
@@ -261,8 +261,10 @@ def trova_verticale(ts, px, prec, ora, c, soglia=None):
         if piatta:
             return {"tipo": "verticale", "salita": salita, "base": base, "t_base": t_base, "prezzo": ultimo,
                     "var_ieri": var_ieri, "minuti": round((t_ult - t_base) / 60)}
-    # gap: prime quotazioni della giornata gia' molto sopra la chiusura di ieri (notizia uscita a mercato chiuso)
-    if prec and t_ult - p[0][0] <= c["finestra_min"] * 60 and var_ieri >= c["soglia_gap_pct"] and ultimo >= max(x for _, x in p) * 0.97:
+    # gap: prime quotazioni della giornata gia' molto sopra la chiusura di ieri (notizia uscita a mercato chiuso).
+    # gap=False per i titoli USA in seduta regolare: chi e' gia' salito nel pre-market "apre in gap" alle 15:30
+    # senza che parta niente di nuovo (raffica di una ventina di avvisi l'11/12/2026).
+    if gap and prec and t_ult - p[0][0] <= c["finestra_min"] * 60 and var_ieri >= c["soglia_gap_pct"] and ultimo >= max(x for _, x in p) * 0.97:
         return {"tipo": "gap", "salita": var_ieri, "base": prec, "t_base": p[0][0], "prezzo": ultimo,
                 "var_ieri": var_ieri, "minuti": round((t_ult - p[0][0]) / 60)}
     return None
@@ -469,6 +471,7 @@ def ciclo(simboli, c, avvisati, diag, aperti=None):
     candidati = []
     # Yahoo da' molte borse non americane con 15-20 minuti di ritardo: per quei titoli si accetta un dato piu' vecchio
     c_estero = dict(c, dato_vecchio_min=c.get("dato_vecchio_estero_min", 25))
+    fuori = fuori_seduta_usa()
     eta = {"entro_12": 0, "entro_25": 0, "oltre": 0}
     for s, (ts, px, prec) in serie.items():
         estero = "." in s
@@ -476,7 +479,7 @@ def ciclo(simboli, c, avvisati, diag, aperti=None):
             ult = max((t for t, x in zip(ts, px) if x), default=0)
             eta["entro_12" if ora - ult <= 720 else "entro_25" if ora - ult <= 1500 else "oltre"] += 1
         soglia = c["soglia_salita_notizia_pct"] if s in news else c["soglia_salita_pct"]
-        v = trova_verticale(ts, px, prec, ora, c_estero if estero else c, soglia)
+        v = trova_verticale(ts, px, prec, ora, c_estero if estero else c, soglia, gap=estero or fuori)
         if not v:
             continue
         gia = avvisati.get(s)
@@ -495,12 +498,18 @@ def ciclo(simboli, c, avvisati, diag, aperti=None):
         except Exception as ex:
             diag["errori"].append(f"conferma {s}: {type(ex).__name__}")
             continue
-        if ok or not d.get("scarto", "").startswith("salita debole"):
+        stampa = None
+        if ok:
+            stampa = titolo_notizia(s)
+            if grado(d, news.get(s), stampa)[0] == "C" and not c.get("avvisa_senza_notizia", False):
+                # senza comunicato, senza notizia di stampa e senza volumi molto forti: l'11/12 erano quasi tutte
+                # salite sgonfiate in pochi minuti. Si riprova ai cicli successivi: la notizia puo' uscire dopo.
+                ok, d["scarto"] = False, "nessuna notizia ne' volumi forti"
+        if ok or not d.get("scarto", "").startswith(("salita debole", "nessuna notizia")):
             avvisati[s] = v["prezzo"]                 # non riprovare a ogni ciclo (salvo salita debole: puo' accelerare)
         print(f"  candidato {s}: {v['tipo']} +{v['salita']:.1f}% in {v['minuti']} min a {v['prezzo']:.2f} -> "
               + ("AVVISO" if ok else "scartato (" + d.get("scarto", "?") + ")"), flush=True)
         if ok:
-            stampa = titolo_notizia(s)
             invia(messaggio(s, v, d, news.get(s), prosegue, stampa))
             aperti.append({"simbolo": s, "nome": d["nome"], "prezzo": v["prezzo"], "base": v["base"], "quando": ora, "fatte": set()})
             inviati += 1

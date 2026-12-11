@@ -38,6 +38,8 @@ def test_regola():
     ts, px = serie([6.0, 6.05])
     v = V.trova_verticale(ts, px, 4.27, T0 + 60, C)
     assert v and v["tipo"] == "gap" and v["var_ieri"] > 40, v
+    # 7b) titolo USA in seduta regolare: il gap d'apertura non e' una partenza -> nessun avviso
+    assert V.trova_verticale(ts, px, 4.27, T0 + 60, C, gap=False) is None
     # 8) apertura di seduta: base vicina a ieri, +6% nelle prime tre barre (caso Micron) con buchi None
     ts, px = serie([727, None, 745, 760, 772])
     v = V.trova_verticale(ts, px, 739.08, T0 + 60, C)

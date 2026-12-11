@@ -9,7 +9,7 @@
   "tenuta_min": 0.8,
   "dato_vecchio_min": 12,
   "prezzo_min": 3.0,
-  "liquidita_min_usd": 5000000,
+  "liquidita_min_usd": 10000000,
   "volume_multiplo_min": 3.0,
   "prosegue_pct": 8.0,
   "ciclo_secondi": 90,
@@ -39,5 +39,6 @@
   "soglia_forte_notizia_pct": 5.0,
   "liquidita_grande_usd": 1000000000,
   "cali_max": 0.2,
-  "_forza": "Avviso solo se la salita e' forte (soglia_forte), dritta (cali_max = quota massima di passi indietro) e il prezzo resta vicino al massimo (tenuta_min)"
+  "_forza": "Avviso solo se la salita e' forte (soglia_forte), dritta (cali_max = quota massima di passi indietro) e il prezzo resta vicino al massimo (tenuta_min)",
+  "avvisa_senza_notizia": false
 }
