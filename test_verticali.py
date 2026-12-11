@@ -62,6 +62,7 @@ def test_formati():
               "File Creation Time: 1210202609:00|||||||\n")
     altri = ("ACT Symbol|Security Name|Exchange|CQS Symbol|ETF|Round Lot Size|Test Issue|NASDAQ Symbol\n"
              "MU.W|Something Warrant|N|MU.W|N|100|N|MU+\n"
+             "VXX|iPath Series B S&P 500 VIX Short-Term Futures ETN|Z|VXX|N|100|N|VXX\n"
              "BHC|Bausch Health Companies Inc. Common Stock|N|BHC|N|100|N|BHC\n")
     assert V.leggi_elenco_usa(nasdaq) == ["MATW"] and V.leggi_elenco_usa(altri) == ["BHC"]
     ora = dt.datetime(2026, 12, 10, 14, 0, tzinfo=dt.timezone.utc)

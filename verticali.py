@@ -72,7 +72,8 @@ def leggi_elenco_usa(testo):
         s, nome = c[isim].strip(), c[col["Security Name"]].lower()
         if not re.fullmatch(r"[A-Z]{1,5}", s):          # esclude warrant, unit, privilegiate (simboli con . $ ecc.)
             continue
-        if any(x in nome for x in (" warrant", " unit", " right", "preferred", "depositary shares each", " notes due", "% ")):
+        if any(x in nome for x in (" warrant", " unit", " right", "preferred", "depositary shares each", " notes due", "% ",
+                                   " etn", " etf", "futures", " fund", "ipath", "proshares", "direxion")):
             continue
         out.append(s)
     return out
@@ -268,6 +269,10 @@ def conferma(simbolo, v, c):
     meta, ts, px, vol = grafico(simbolo)
     d = {"nome": meta.get("longName") or meta.get("shortName") or simbolo, "valuta": meta.get("currency") or "",
          "borsa": meta.get("fullExchangeName") or meta.get("exchangeName") or ""}
+    tipo = (meta.get("instrumentType") or "EQUITY").upper()
+    if tipo != "EQUITY" or re.search(r"\b(ETN|ETF|ETP|Fund|Futures|Trust)\b", d["nome"]):
+        d["scarto"] = "non e' un'azione (ETF/ETN/fondo)"      # es. iPath VXX: non interessa e spesso non e' su Scalable
+        return False, d
     if v["prezzo"] < c["prezzo_min"]:
         d["scarto"] = "prezzo basso"
         return False, d
