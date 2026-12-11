@@ -200,7 +200,13 @@ def serie_fuori_seduta(simboli, c, diag):
     def uno(s):
         try:
             meta, ts, px, _ = grafico(s)
-            return s, (ts, px, meta.get("chartPreviousClose") or meta.get("previousClose"))
+            prec = meta.get("chartPreviousClose") or meta.get("previousClose")
+            inizio = (meta.get("currentTradingPeriod") or {}).get("regular", {}).get("start", 0)
+            if time.time() < inizio and meta.get("regularMarketPrice"):
+                # pre-market: il riferimento e' l'ultima chiusura di seduta (ieri), non quella del giorno prima.
+                # Senza questo un titolo salito ieri sembrava "in gap" alla prima quotazione di oggi (falso avviso SEALSQ 11/12).
+                prec = meta["regularMarketPrice"]
+            return s, (ts, px, prec)
         except Exception:
             return s, None
     out, falliti = {}, 0
