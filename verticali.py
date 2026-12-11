@@ -9,7 +9,8 @@ Un candidato viene confermato sul grafico completo (volumi, liquidita') e solo a
 l'avviso su Telegram. Regola chiave: la salita deve essere partita da pochi minuti da una base piatta.
 
 Uso:  python -I verticali.py prova            un solo ciclo + messaggio di diagnosi
-      python -I verticali.py sessione [min]   cicli continui per N minuti (default 330)
+      python -I verticali.py sessione [min]   cicli continui per N minuti (default 330), solo nelle finestre
+      python -I verticali.py forzata [min]    come sessione ma anche fuori dalle finestre
 """
 import concurrent.futures as cf, csv, datetime as dt, html, json, os, re, sys, time, urllib.request
 import xml.etree.ElementTree as ET
@@ -559,7 +560,7 @@ def main():
         t0 = time.time()
         diag["errori"] = diag["errori"][-8:]
         attiva, attesa = stato_finestre(c)
-        if modo != "prova" and not attiva:
+        if modo == "sessione" and not attiva:       # "forzata" = sessione che ignora le finestre (avvio a mano)
             if attesa is None or attesa > 100 or time.time() + attesa * 60 > fine:
                 print("fuori dalle finestre di lavoro: fine sessione", flush=True)
                 break

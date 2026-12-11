@@ -19,7 +19,7 @@ on:
       modo:
         description: "prova = un ciclo con diagnosi · sessione = cicli continui · sonda = misura le fonti"
         type: choice
-        options: [prova, sessione, sonda]
+        options: [prova, sessione, forzata, sonda]
         default: prova
       minuti:
         description: "Durata della sessione in minuti (max 330)"
@@ -53,5 +53,5 @@ jobs:
         run: |
           case "$MINUTI" in ''|*[!0-9]*) MINUTI=330;; esac
           [ "$MINUTI" -gt 330 ] && MINUTI=330
-          case "$MODO" in prova|sonda) ;; *) MODO=sessione;; esac
+          case "$MODO" in prova|sonda|forzata) ;; *) MODO=sessione;; esac
           python -I verticali.py "$MODO" "$MINUTI"
