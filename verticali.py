@@ -453,15 +453,23 @@ def ciclo(simboli, c, avvisati, diag, aperti=None):
     for testo in verifiche(aperti, serie, ora):
         invia(testo)
     candidati = []
+    # Yahoo da' molte borse non americane con 15-20 minuti di ritardo: per quei titoli si accetta un dato piu' vecchio
+    c_estero = dict(c, dato_vecchio_min=c.get("dato_vecchio_estero_min", 25))
+    eta = {"entro_12": 0, "entro_25": 0, "oltre": 0}
     for s, (ts, px, prec) in serie.items():
+        estero = "." in s
+        if estero and ts:
+            ult = max((t for t, x in zip(ts, px) if x), default=0)
+            eta["entro_12" if ora - ult <= 720 else "entro_25" if ora - ult <= 1500 else "oltre"] += 1
         soglia = c["soglia_salita_notizia_pct"] if s in news else c["soglia_salita_pct"]
-        v = trova_verticale(ts, px, prec, ora, c, soglia)
+        v = trova_verticale(ts, px, prec, ora, c_estero if estero else c, soglia)
         if not v:
             continue
         gia = avvisati.get(s)
         if gia and v["prezzo"] < gia * (1 + c["prosegue_pct"] / 100):
             continue
         candidati.append((s in news, v["salita"], s, v, bool(gia)))
+    diag["eta_dati_esteri"] = eta
     candidati.sort(reverse=True)                      # prima quelli con notizia, poi per forza della salita
     diag["candidati"] = len(candidati)
     inviati = 0
