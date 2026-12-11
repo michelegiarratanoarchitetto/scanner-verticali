@@ -46,6 +46,9 @@ def test_regola():
     ts, px = serie(piatto + [17.1, 17.48])
     assert V.trova_verticale(ts, px, 16.87, T0 + 60, C) is None
     assert V.trova_verticale(ts, px, 16.87, T0 + 60, C, C["soglia_salita_notizia_pct"])
+    # 10) salita a zig-zag (+8% ma con forti passi indietro) -> nessun avviso: non e' dritta
+    ts, px = serie(piatto + [17.9, 17.2, 18.3, 17.6, 18.4])
+    assert V.trova_verticale(ts, px, 16.87, T0 + 60, C) is None
     print("regola: ok")
 
 

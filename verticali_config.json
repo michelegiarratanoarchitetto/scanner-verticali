@@ -3,10 +3,10 @@
   "soglia_salita_pct": 4.0,
   "soglia_salita_notizia_pct": 3.0,
   "soglia_gap_pct": 8.0,
-  "finestra_min": 20,
+  "finestra_min": 15,
   "base_piatta_max_pct": 3.0,
   "base_minuti": 45,
-  "tenuta_min": 0.6,
+  "tenuta_min": 0.8,
   "dato_vecchio_min": 12,
   "prezzo_min": 3.0,
   "liquidita_min_usd": 5000000,
@@ -34,5 +34,10 @@
       "23:30"
     ]
   ],
-  "dato_vecchio_estero_min": 25
+  "dato_vecchio_estero_min": 25,
+  "soglia_forte_pct": 7.0,
+  "soglia_forte_notizia_pct": 5.0,
+  "liquidita_grande_usd": 1000000000,
+  "cali_max": 0.2,
+  "_forza": "Avviso solo se la salita e' forte (soglia_forte), dritta (cali_max = quota massima di passi indietro) e il prezzo resta vicino al massimo (tenuta_min)"
 }

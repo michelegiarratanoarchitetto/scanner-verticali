@@ -249,7 +249,10 @@ def trova_verticale(ts, px, prec, ora, c, soglia=None):
     salita = (ultimo / base - 1) * 100
     var_ieri = (ultimo / prec - 1) * 100 if prec else None
     recente = t_ult - t_base <= (c["finestra_min"] + 10) * 60        # barre rade (titolo poco scambiato): base troppo vecchia
-    if recente and salita >= soglia and massimo > base and (ultimo - base) / (massimo - base) >= c["tenuta_min"]:
+    tratto = [x for t, x in fin if t >= t_base]
+    cali = sum(a - b for a, b in zip(tratto, tratto[1:]) if b < a)      # somma dei passi indietro lungo la salita
+    dritta = ultimo > base and cali <= c.get("cali_max", 0.2) * (ultimo - base)
+    if recente and dritta and salita >= soglia and massimo > base and (ultimo - base) / (massimo - base) >= c["tenuta_min"]:
         pre = [x for t, x in p if t_base - c["base_minuti"] * 60 <= t <= t_base]
         if len(pre) >= 3:
             piatta = (max(pre) / min(pre) - 1) * 100 <= c["base_piatta_max_pct"]
@@ -265,7 +268,7 @@ def trova_verticale(ts, px, prec, ora, c, soglia=None):
     return None
 
 
-def conferma(simbolo, v, c):
+def conferma(simbolo, v, c, notizia=False):
     """Controlli sul grafico completo: prezzo minimo, liquidita' media, volume della salita. Ritorna (ok, dettagli)."""
     meta, ts, px, vol = grafico(simbolo)
     d = {"nome": meta.get("longName") or meta.get("shortName") or simbolo, "valuta": meta.get("currency") or "",
@@ -288,6 +291,16 @@ def conferma(simbolo, v, c):
     if d["liquidita"] is not None and d["liquidita"] < c["liquidita_min_usd"]:
         d["scarto"] = f"liquidita' {d['liquidita'] / 1e6:.1f} mln"
         return False, d
+    if v["tipo"] == "verticale":
+        if d["liquidita"] is not None and d["liquidita"] >= c.get("liquidita_grande_usd", 1e9):
+            minimo = c["soglia_salita_pct"]                    # colossi: un +4% in pochi minuti e' gia' eccezionale
+        elif notizia:
+            minimo = c.get("soglia_forte_notizia_pct", 5)
+        else:
+            minimo = c.get("soglia_forte_pct", 7)
+        if v["salita"] < minimo:
+            d["scarto"] = f"salita debole (+{v['salita']:.1f}% < {minimo}%)"
+            return False, d
     reg = meta.get("currentTradingPeriod", {}).get("regular", {})
     in_seduta = reg.get("start", 0) <= v["t_base"] <= reg.get("end", 0)
     d["sessione"] = "seduta" if in_seduta else ("pre-market" if v["t_base"] < reg.get("start", 0) else "after-hours")
@@ -478,11 +491,12 @@ def ciclo(simboli, c, avvisati, diag, aperti=None):
         if inviati >= c["max_avvisi_per_ciclo"]:
             break
         try:
-            ok, d = conferma(s, v, c)
+            ok, d = conferma(s, v, c, s in news)
         except Exception as ex:
             diag["errori"].append(f"conferma {s}: {type(ex).__name__}")
             continue
-        avvisati[s] = v["prezzo"]                     # anche se scartato: non riprovare a ogni ciclo
+        if ok or not d.get("scarto", "").startswith("salita debole"):
+            avvisati[s] = v["prezzo"]                 # non riprovare a ogni ciclo (salvo salita debole: puo' accelerare)
         print(f"  candidato {s}: {v['tipo']} +{v['salita']:.1f}% in {v['minuti']} min a {v['prezzo']:.2f} -> "
               + ("AVVISO" if ok else "scartato (" + d.get("scarto", "?") + ")"), flush=True)
         if ok:
