@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: verticali
+  group: verticali-${{ inputs.modo || 'sessione' }}    # una sola sessione programmata alla volta; forzata/prova non restano in coda
   cancel-in-progress: false
 
 jobs:
